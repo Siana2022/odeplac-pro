@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import {
   Plus, X, User, Loader2, Clock, AlertTriangle, MessageSquare,
   Truck, Flag, ChevronDown, Trash2, FileText, Package, Ruler,
-  Clock3, BarChart3, Link2, Copy, TrendingUp, TrendingDown,
+  Clock3, BarChart3, Link2, TrendingUp, TrendingDown,
   Calendar, Save, PlusCircle, Construction, Upload, CheckCircle2,
   Receipt, Euro
 } from 'lucide-react';
@@ -39,32 +39,6 @@ const TABS = [
 const fmt = (n: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
 
-// Normaliza las partidas de una copia para poder editarlas (medición × precio)
-function normalizarPartidasCopia(partidas: any[] = []): any[] {
-  return (partidas || []).map((p: any, i: number) => {
-    let medicion = Number(p.medicion ?? p.cantidad ?? 0) || 0;
-    let precio = Number(p.precio_unitario) || 0;
-    const total = Number(p.total_euros) || 0;
-
-    // Partidas antiguas con solo "total": reconstruir medición/precio sin perder importe
-    if (!precio && medicion > 0) precio = total / medicion;
-    if (!precio && total > 0) { medicion = medicion || 1; precio = total / medicion; }
-
-    return {
-      ...p,
-      item: p.item ?? i + 1,
-      descripcion: p.descripcion || '',
-      unidad: p.unidad || 'ud',
-      medicion,
-      precio_unitario: precio,
-      total_euros: +(medicion * precio).toFixed(2),
-      // Texto tal cual se escribe (permite teclear "3,5" sin que se coma la coma)
-      _medicion: String(medicion),
-      _precio: String(precio),
-    };
-  });
-}
-
 export default function PipelinePage() {
   const supabase = createClient();
 
@@ -94,9 +68,6 @@ export default function PipelinePage() {
   const [presupuestoVinculado, setPresupuestoVinculado]     = useState<any>(null);
   const [presupuestoSelId, setPresupuestoSelId]             = useState('');
   const [isLinking, setIsLinking]                           = useState(false);
-  const [isDuplicating, setIsDuplicating]                   = useState(false);
-  const [copiaPartidas, setCopiaPartidas]                   = useState<any[]>([]);
-  const [isSavingCopia, setIsSavingCopia]                   = useState(false);
 
   // ── Gastos ────────────────────────────────────────────────────────────────
   const [gastos, setGastos]                   = useState<any[]>([]);
@@ -161,7 +132,6 @@ export default function PipelinePage() {
     setFechaFin(obra.fecha_fin || '');
     setPresupuestoVinculado(null);
     setFacturaPreview(null);
-    setCopiaPartidas(normalizarPartidasCopia(obra.presupuesto_modificado?.partidas || []));
 
     await Promise.all([
       loadSeguimientos(obra.id),
@@ -311,31 +281,6 @@ export default function PipelinePage() {
       toast.error('Error al vincular');
     } finally {
       setIsLinking(false);
-    }
-  };
-
-  const duplicarPresupuesto = async () => {
-    if (!presupuestoVinculado) return;
-    setIsDuplicating(true);
-    try {
-      const copia = {
-        partidas: presupuestoVinculado.partidas_json || [],
-        total: presupuestoVinculado.total_materiales || 0,
-        fecha_duplicado: new Date().toISOString(),
-        notas: '',
-      };
-      const { error } = await supabase.from('obras').update({
-        presupuesto_modificado: copia,
-        updated_at: new Date().toISOString(),
-      }).eq('id', selectedObra.id);
-      if (error) throw error;
-      toast.success('Copia creada. Aquí podrás modificarla sin perder el original.');
-      setSelectedObra({ ...selectedObra, presupuesto_modificado: copia });
-      setCopiaPartidas(normalizarPartidasCopia(copia.partidas));
-    } catch {
-      toast.error('Error al duplicar');
-    } finally {
-      setIsDuplicating(false);
     }
   };
 
@@ -619,108 +564,8 @@ export default function PipelinePage() {
     </div>
   );
 
-  // ── Copia modificable del presupuesto ─────────────────────────────────────
-  const actualizarPartidaCopia = (
-    index: number,
-    campo: 'descripcion' | 'unidad' | 'medicion' | 'precio_unitario',
-    valor: string
-  ) => {
-    setCopiaPartidas(prev => {
-      const nuevas = [...prev];
-      const p = { ...nuevas[index] };
-      if (campo === 'descripcion' || campo === 'unidad') {
-        p[campo] = valor;
-      } else {
-        const num = parseFloat(valor.replace(',', '.')) || 0;
-        if (campo === 'medicion') {
-          p._medicion = valor;
-          p.medicion = num;
-        } else {
-          p._precio = valor;
-          p.precio_unitario = num;
-        }
-        p.total_euros = +((Number(p.medicion) || 0) * (Number(p.precio_unitario) || 0)).toFixed(2);
-      }
-      nuevas[index] = p;
-      return nuevas;
-    });
-  };
-
-  const agregarPartidaCopia = () => {
-    setCopiaPartidas(prev => [
-      ...prev,
-      { item: prev.length + 1, descripcion: '', unidad: 'ud', medicion: 1, precio_unitario: 0, total_euros: 0, _medicion: '1', _precio: '0' },
-    ]);
-  };
-
-  const eliminarPartidaCopia = (index: number) => {
-    setCopiaPartidas(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const totalCopiaPresupuesto = copiaPartidas.reduce(
-    (a, p) => a + (Number(p.medicion) || 0) * (Number(p.precio_unitario) || 0),
-    0
-  );
-
-  const guardarCopiaPresupuesto = async () => {
-    if (!selectedObra) return;
-    setIsSavingCopia(true);
-    try {
-      const partidasLimpias = copiaPartidas.map(({ _medicion, _precio, ...p }) => ({
-        ...p,
-        medicion: Number(p.medicion) || 0,
-        precio_unitario: Number(p.precio_unitario) || 0,
-        total_euros: +((Number(p.medicion) || 0) * (Number(p.precio_unitario) || 0)).toFixed(2),
-      }));
-      const total = +totalCopiaPresupuesto.toFixed(2);
-      const copia = {
-        ...(selectedObra.presupuesto_modificado || {}),
-        partidas: partidasLimpias,
-        total,
-        actualizado: new Date().toISOString(),
-      };
-      const { error } = await supabase.from('obras').update({
-        presupuesto_modificado: copia,
-        total_presupuesto: total,
-        updated_at: new Date().toISOString(),
-      }).eq('id', selectedObra.id);
-      if (error) throw error;
-      setSelectedObra({ ...selectedObra, presupuesto_modificado: copia, total_presupuesto: total });
-      setObras(prev => prev.map(o => o.id === selectedObra.id
-        ? { ...o, presupuesto_modificado: copia, total_presupuesto: total }
-        : o));
-      toast.success('Copia guardada. El presupuesto original sigue intacto.');
-    } catch (e: any) {
-      toast.error('Error al guardar la copia: ' + (e?.message || ''));
-    } finally {
-      setIsSavingCopia(false);
-    }
-  };
-
-  const descartarCopia = async () => {
-    if (!selectedObra) return;
-    if (!confirm('¿Descartar la copia modificable? El presupuesto original no cambia.')) return;
-    const totalOriginal = Number(presupuestoVinculado?.total_materiales ?? selectedObra.total_presupuesto ?? 0);
-    const { error } = await supabase
-      .from('obras')
-      .update({
-        presupuesto_modificado: null,
-        total_presupuesto: totalOriginal,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', selectedObra.id);
-    if (error) return toast.error('Error al descartar la copia');
-    setSelectedObra({ ...selectedObra, presupuesto_modificado: null, total_presupuesto: totalOriginal });
-    setObras(prev => prev.map(o => o.id === selectedObra.id
-      ? { ...o, presupuesto_modificado: null, total_presupuesto: totalOriginal }
-      : o));
-    setCopiaPartidas([]);
-    toast.success('Copia descartada');
-  };
-
   const TabPresupuesto = () => {
     const partidas: any[] = presupuestoVinculado?.partidas_json || [];
-    const copiaActiva = !!selectedObra?.presupuesto_modificado;
 
     const tablaOriginal = partidas.length > 0 ? (
       <div className="space-y-3">
@@ -802,147 +647,9 @@ export default function PipelinePage() {
                   </p>
                 </div>
               </div>
-              {!selectedObra?.presupuesto_modificado && (
-                <button onClick={duplicarPresupuesto} disabled={isDuplicating || !presupuestoVinculado}
-                  className="flex items-center gap-2 bg-white border-2 border-zinc-200 text-zinc-700 px-5 py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:border-blue-400 transition-all disabled:opacity-50"
-                >
-                  {isDuplicating ? <Loader2 className="animate-spin" size={14} /> : <Copy size={14} />}
-                  Duplicar para modificar
-                </button>
-              )}
             </div>
 
-            {copiaActiva ? (
-              <>
-                <div className="bg-amber-50 border-2 border-amber-100 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <Copy size={16} className="text-amber-500 shrink-0" />
-                    <p className="text-[11px] font-bold text-amber-700">
-                      Copia modificable activa. El original se conserva intacto.
-                      {selectedObra?.presupuesto_modificado?.fecha_duplicado
-                        ? ` Copiada el ${new Date(selectedObra.presupuesto_modificado.fecha_duplicado).toLocaleDateString('es-ES')}.`
-                        : ''}
-                    </p>
-                  </div>
-                  <button onClick={descartarCopia}
-                    className="text-[9px] font-black uppercase tracking-widest text-amber-700/70 hover:text-red-600 transition-all shrink-0"
-                  >
-                    Descartar copia
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h4 className="font-black text-[11px] uppercase tracking-[0.2em] text-zinc-500">
-                      Editando copia · {copiaPartidas.length} partidas
-                    </h4>
-                    <button onClick={agregarPartidaCopia}
-                      className="flex items-center gap-2 bg-white border-2 border-zinc-200 text-zinc-700 px-4 py-2.5 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:border-amber-400 transition-all"
-                    >
-                      <PlusCircle size={14} /> Añadir partida
-                    </button>
-                  </div>
-
-                  <div className="rounded-[2rem] border border-amber-100 overflow-x-auto bg-white">
-                    <table className="w-full text-sm min-w-[760px]">
-                      <thead>
-                        <tr className="bg-amber-50/60 border-b border-amber-100">
-                          <th className="text-left p-4 text-[9px] font-black uppercase tracking-widest text-amber-700/70">Descripción</th>
-                          <th className="text-center p-4 text-[9px] font-black uppercase tracking-widest text-amber-700/70">Ud</th>
-                          <th className="text-right p-4 text-[9px] font-black uppercase tracking-widest text-amber-700/70">Medición</th>
-                          <th className="text-right p-4 text-[9px] font-black uppercase tracking-widest text-amber-700/70">Precio ud.</th>
-                          <th className="text-right p-4 text-[9px] font-black uppercase tracking-widest text-amber-700/70">Total</th>
-                          <th className="p-4" />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {copiaPartidas.map((p: any, i: number) => (
-                          <tr key={i} className="border-b border-zinc-100">
-                            <td className="p-2">
-                              <input
-                                value={p.descripcion}
-                                onChange={e => actualizarPartidaCopia(i, 'descripcion', e.target.value)}
-                                placeholder="Descripción de la partida"
-                                className="w-full min-w-[220px] bg-white border-2 border-zinc-100 rounded-xl p-2.5 font-medium text-zinc-800 outline-none focus:border-amber-400"
-                              />
-                            </td>
-                            <td className="p-2">
-                              <input
-                                value={p.unidad}
-                                onChange={e => actualizarPartidaCopia(i, 'unidad', e.target.value)}
-                                className="w-16 bg-white border-2 border-zinc-100 rounded-xl p-2.5 font-medium text-zinc-800 text-center outline-none focus:border-amber-400"
-                              />
-                            </td>
-                            <td className="p-2">
-                              <input
-                                type="text" inputMode="decimal"
-                                value={p._medicion ?? ''}
-                                onChange={e => actualizarPartidaCopia(i, 'medicion', e.target.value)}
-                                className="w-24 bg-white border-2 border-zinc-100 rounded-xl p-2.5 font-medium text-zinc-800 text-right outline-none focus:border-amber-400"
-                              />
-                            </td>
-                            <td className="p-2">
-                              <input
-                                type="text" inputMode="decimal"
-                                value={p._precio ?? ''}
-                                onChange={e => actualizarPartidaCopia(i, 'precio_unitario', e.target.value)}
-                                className="w-28 bg-white border-2 border-zinc-100 rounded-xl p-2.5 font-medium text-zinc-800 text-right outline-none focus:border-amber-400"
-                              />
-                            </td>
-                            <td className="p-3 text-right font-black text-[#295693] whitespace-nowrap">
-                              {fmt((Number(p.medicion) || 0) * (Number(p.precio_unitario) || 0))}
-                            </td>
-                            <td className="p-2 text-center">
-                              <button onClick={() => eliminarPartidaCopia(i)}
-                                className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                                title="Eliminar partida"
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                        {copiaPartidas.length === 0 && (
-                          <tr>
-                            <td colSpan={6} className="p-8 text-center text-zinc-400 text-[10px] font-black uppercase tracking-widest">
-                              Sin partidas. Añade una para empezar.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                      <tfoot>
-                        <tr className="bg-[#295693]">
-                          <td colSpan={4} className="p-4 font-black text-[11px] uppercase tracking-widest text-white">Total copia</td>
-                          <td className="p-4 text-right font-black text-white text-lg whitespace-nowrap">{fmt(totalCopiaPresupuesto)}</td>
-                          <td />
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-                      Se guarda en la copia de esta obra. El presupuesto original no se modifica.
-                    </p>
-                    <button onClick={guardarCopiaPresupuesto} disabled={isSavingCopia || copiaPartidas.length === 0}
-                      className="flex items-center justify-center gap-2 bg-[#295693] text-white px-8 py-4 rounded-[1.5rem] font-black text-xs uppercase tracking-widest disabled:opacity-50"
-                    >
-                      {isSavingCopia ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
-                      Guardar cambios
-                    </button>
-                  </div>
-                </div>
-
-                <details className="bg-zinc-50 border-2 border-zinc-100 rounded-2xl p-5">
-                  <summary className="cursor-pointer text-[10px] font-black uppercase tracking-widest text-zinc-500">
-                    Ver presupuesto original (solo lectura)
-                  </summary>
-                  <div className="pt-5">{tablaOriginal}</div>
-                </details>
-              </>
-            ) : (
-              tablaOriginal
-            )}
+            {tablaOriginal}
           </div>
         )}
       </div>
