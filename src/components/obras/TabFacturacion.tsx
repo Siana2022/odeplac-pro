@@ -83,7 +83,7 @@ export default function TabFacturacion({ obra }: { obra: any }) {
     try {
       const [{ data: facs }, { data: nums }, { data: pres }, { data: cli }, emp] = await Promise.all([
         supabase.from('facturas').select('*').eq('obra_id', obra.id).order('fecha_emision', { ascending: true }),
-        supabase.from('facturas').select('numero_factura').ilike('numero_factura', 'F%-%'),
+        supabase.from('facturas').select('numero_factura'),
         obra.presupuesto_vinculado_id
           ? supabase.from('presupuestos_generados').select('*').eq('id', obra.presupuesto_vinculado_id).single()
           : Promise.resolve({ data: null }),
@@ -116,13 +116,12 @@ export default function TabFacturacion({ obra }: { obra: any }) {
   const totalACobrar = facturas.reduce((a, f) => a + (Number(f.importe_cobrar ?? f.importe_total) || 0), 0)
 
   const siguienteNumero = () => {
-    const year = new Date().getFullYear()
-    const prefix = `F${year}-`
     const usados = numeros
-      .filter(n => String(n).startsWith(prefix))
-      .map(n => parseInt(String(n).slice(prefix.length), 10) || 0)
-    const next = Math.max(0, ...usados) + 1
-    return `${prefix}${String(next).padStart(3, '0')}`
+      .map(n => String(n).trim())
+      .filter(n => /^\d{5}$/.test(n))
+      .map(n => parseInt(n, 10))
+    const ultimo = usados.length > 0 ? Math.max(...usados) : 26100
+    return String(ultimo + 1).padStart(5, '0')
   }
 
   const abrir = (modo: Modo) => {
@@ -214,7 +213,7 @@ export default function TabFacturacion({ obra }: { obra: any }) {
         cliente_direccion: cliente?.direccion || '',
         cliente_email: cliente?.email || '',
         obra: obra.titulo,
-        presupuesto_origen: presupuesto?.id || null,
+        presupuesto_origen: null,
         presupuesto_numero: editor.presupuestoNumero,
         partidas,
         subtotal: base,
@@ -362,7 +361,7 @@ export default function TabFacturacion({ obra }: { obra: any }) {
                 </div>
                 <div className="min-w-0">
                   <p className="font-black uppercase italic text-sm text-zinc-800">
-                    {f.numero_factura} <span className="text-[9px] font-bold text-zinc-400 not-italic">· {i + 1}/{facturas.length}</span>
+                    Factura {f.numero_factura} <span className="text-[9px] font-bold text-zinc-400 not-italic">· {i + 1}/{facturas.length}</span>
                   </p>
                   <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
                     {new Date(f.fecha_emision).toLocaleDateString('es-ES')} · {f.presupuesto_numero ? `Presupuesto ${f.presupuesto_numero}` : 'Sin presupuesto'}
