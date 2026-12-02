@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { saveOrQueue } from '@/lib/offline/queue';
 import { prepararFacturaParaIA } from '@/lib/utils/pdfRender';
+import TabFacturacion from '@/components/obras/TabFacturacion';
 
 const COLUMNAS = [
   { id: 'lead',        title: 'LEADS' },
@@ -30,6 +31,7 @@ const ICONOS_TIPO: Record<string, any> = {
 const TABS = [
   { id: 'bitacora',    label: 'Bitácora',    Icon: MessageSquare },
   { id: 'presupuesto', label: 'Presupuesto', Icon: FileText },
+  { id: 'facturacion', label: 'Facturación', Icon: Receipt },
   { id: 'gastos',      label: 'Gastos',      Icon: Package },
   { id: 'mediciones',  label: 'Mediciones',  Icon: Ruler },
   { id: 'horas',       label: 'Horas',       Icon: Clock3 },
@@ -1423,6 +1425,7 @@ export default function PipelinePage() {
             <div className="flex-1 overflow-y-auto bg-zinc-50 flex flex-col">
               {activeTab === 'bitacora'    && TabBitacora()}
               {activeTab === 'presupuesto' && TabPresupuesto()}
+              {activeTab === 'facturacion' && <TabFacturacion obra={selectedObra} />}
               {activeTab === 'gastos'      && TabGastos()}
               {activeTab === 'mediciones'  && TabMediciones()}
               {activeTab === 'horas'       && TabHoras()}

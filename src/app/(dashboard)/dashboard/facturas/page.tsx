@@ -9,6 +9,8 @@ import autoTable from 'jspdf-autotable';
 import Link from 'next/link';
 import { EMPRESA_DEFAULT, getEmpresaConfig, type EmpresaConfig } from '@/lib/empresa';
 
+const totalFactura = (f: any) => Number(f?.importe_cobrar ?? f?.importe_total ?? ((Number(f?.subtotal) || 0) * 1.21))
+
 function getTrimestre(fecha: string | null | undefined): string {
   if (!fecha) return 'Sin fecha';
   const d = new Date(fecha);
@@ -78,7 +80,7 @@ export default function FacturasPage() {
   });
 
   const totalTrimestre = facturasFiltradas.reduce(
-    (acc, f) => acc + (f.subtotal * 1.21 || 0), 0
+    (acc, f) => acc + totalFactura(f), 0
   );
 
   // ── Guardar abono / factura manual ───────────────────────────────
@@ -264,7 +266,7 @@ export default function FacturasPage() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
     doc.text("TOTAL", 135, finalTableY + 18);
-    doc.text(`${(f.subtotal * 1.21).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`, 196, finalTableY + 18, { align: 'right' });
+    doc.text(`${totalFactura(f).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`, 196, finalTableY + 18, { align: 'right' });
 
     if (f.tipo === 'Rectificativa' || f.tipo === 'Abono') {
       doc.setFontSize(8);
@@ -299,7 +301,7 @@ export default function FacturasPage() {
         f.tipo || 'Factura',
         new Date(f.fecha_emision).toLocaleDateString('es-ES'),
         f.cliente_nombre,
-        `${(f.subtotal * 1.21).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`
+        `${totalFactura(f).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`
       ]),
       theme: 'grid',
       headStyles: { fillColor: [30, 61, 107], textColor: [255, 255, 255] },
@@ -624,7 +626,7 @@ export default function FacturasPage() {
                       </span>
                     </td>
                     <td className={`px-6 py-6 text-right font-black text-xl ${colorImporte(f.subtotal)}`}>
-                      {(f.subtotal * 1.21).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €
+                      {totalFactura(f).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €
                     </td>
                     <td className="px-6 py-6 rounded-r-2xl text-center space-x-2">
                       <button
