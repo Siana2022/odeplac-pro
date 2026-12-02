@@ -280,9 +280,9 @@ export default function HistorialPresupuestos() {
     doc.setFontSize(8);
     doc.setTextColor(...NEGRO);
     doc.setFont('helvetica', 'normal');
-    doc.text('Av. de la Albufera Nº 1, 7B / CP 46470 Massanassa VALENCIA', 14, 33);
+    doc.text('Av. del País Valencià, 25, 46910, Sedaví, Valencia', 14, 33);
     doc.text('Teléfono: 645735319', 14, 37.5);
-    doc.text('E-mail: odeplac1@gmail.com', 110, 33);
+    doc.text('E-mail: info@odeplac.net', 110, 33);
     doc.text('CIF: B70725528', 110, 37.5);
 
     // Web con enlace azul subrayado

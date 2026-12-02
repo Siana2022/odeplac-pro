@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Upload, Loader2, History, Save, Truck, Plus, Trash2, Download, Receipt, X, FileText, TrendingUp, Wrench, ChevronUp, ChevronDown, FileInput } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
+import { EMPRESA_DEFAULT, getEmpresaConfig, type EmpresaConfig } from '@/lib/empresa';
 import Link from 'next/link';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -55,9 +56,11 @@ export default function GestionPresupuestos() {
   const [datosFactura, setDatosFactura] = useState<any>({
     numero: '', fecha: '', nombre: '', direccion: '', cp: '', cif: '', email: '', subtotal: 0,
   });
+  const [empresa, setEmpresa] = useState<EmpresaConfig>(EMPRESA_DEFAULT);
 
   useEffect(() => {
     async function initData() {
+      getEmpresaConfig(supabase).then(setEmpresa);
       const { data: clData } = await supabase.from('clientes').select('*').order('nombre');
       setClientes(clData || []);
       const { data: matData } = await supabase.from('materiales').select('*, proveedores(id, nombre)');
@@ -198,13 +201,13 @@ export default function GestionPresupuestos() {
     doc.setTextColor(...NEGRO);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
-    doc.text('Av. de la Albufera Nº 1, 7B / CP 46470 Massanassa VALENCIA', 14, 36);
-    doc.text('Teléfono: 645735319', 14, 41);
-    doc.text('E-mail: odeplac1@gmail.com', 120, 36);
-    doc.text('CIF:B70725528', 120, 41);
+    doc.text(empresa.direccion, 14, 36);
+    doc.text(`Teléfono: ${empresa.telefono}`, 14, 41);
+    doc.text(`E-mail: ${empresa.email}`, 120, 36);
+    doc.text(`CIF: ${empresa.cif}`, 120, 41);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(0, 0, 200);
-    doc.text('www.odeplac.net', 162, 46);
+    doc.text(empresa.web, 162, 46);
 
     doc.setDrawColor(...GRIS_LINEA);
     doc.setLineWidth(0.3);

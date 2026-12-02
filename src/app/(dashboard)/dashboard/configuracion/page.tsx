@@ -17,9 +17,9 @@ export default function ConfiguracionPage() {
   const [empresa, setEmpresa] = useState({
     nombre_fiscal: 'ODEPLAC CONSTRUCCIONES EN SECO S.L.',
     cif: 'B70725528',
-    direccion: 'Av. de la Albufera Nº 1, 7B / CP 46470 Massanassa VALENCIA',
+    direccion: 'Av. del País Valencià, 25, 46910, Sedaví, Valencia',
     telefono: '645735319',
-    email: 'odeplac1@gmail.com',
+    email: 'info@odeplac.net / administracion@odeplac.net',
     web: 'www.odeplac.net',
     iban: 'ES18 3058 2237 9927 2001 4556',
   });

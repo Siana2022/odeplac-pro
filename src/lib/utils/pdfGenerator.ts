@@ -14,9 +14,9 @@ export const generarPDFPresupuesto = (datos: any) => {
   doc.setTextColor(80);
   doc.setFont("helvetica", "normal");
   doc.text("CONSTRUCCIONES EN SECO S.L.", 14, 26);
-  doc.text("Av. de la Albufera Nº 1, 7B/CP 46470 Massanassa VALENCIA", 14, 31);
+  doc.text("Av. del País Valencià, 25, 46910, Sedaví, Valencia", 14, 31);
   doc.text("CIF: B70725528 | Tel: 645735319", 14, 36);
-  doc.text("E-mail: odeplac1@gmail.com | www.odeplac.es", 14, 41);
+  doc.text("E-mail: info@odeplac.net | www.odeplac.net", 14, 41);
 
   doc.setDrawColor(230);
   doc.line(14, 45, 196, 45);

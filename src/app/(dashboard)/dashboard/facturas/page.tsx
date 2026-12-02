@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import Link from 'next/link';
+import { EMPRESA_DEFAULT, getEmpresaConfig, type EmpresaConfig } from '@/lib/empresa';
 
 function getTrimestre(fecha: string | null | undefined): string {
   if (!fecha) return 'Sin fecha';
@@ -29,6 +30,7 @@ export default function FacturasPage() {
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState('');
   const [trimestreFiltro, setTrimestreFiltro] = useState('todos');
+  const [empresa, setEmpresa] = useState<EmpresaConfig>(EMPRESA_DEFAULT);
 
   // ── Estados para el modal de abono / factura manual ──────────────
   const [showAbonoModal, setShowAbonoModal] = useState(false);
@@ -47,6 +49,7 @@ export default function FacturasPage() {
 
   useEffect(() => {
     fetchFacturas();
+    getEmpresaConfig(supabase).then(setEmpresa);
   }, []);
 
   const fetchFacturas = async () => {
@@ -184,11 +187,16 @@ export default function FacturasPage() {
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(8.5);
     doc.setFont("helvetica", "normal");
-    doc.text("DIRECCION: Avenida de la Albufera Nº 1/7B", 14, 45);
-    doc.text("Telefono: 645735319", 14, 50);
-    doc.text("CP: 46470 Massanassa VALENCIA", 14, 55);
-    doc.text("CIF: B70725528", 14, 60);
-    doc.text("E-mail: odeplac1@gmail.com", 14, 65);
+    doc.text(`DIRECCION: ${empresa.direccion}`, 14, 45);
+    doc.text(`Telefono: ${empresa.telefono}`, 14, 50);
+    doc.text(`CIF: ${empresa.cif}`, 14, 55);
+    doc.text(`E-mail: ${empresa.email}`, 14, 60);
+
+    doc.setTextColor(30, 61, 107);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text("PAGO TRANSFERENCIA BANCARIA", 14, 72);
+    doc.text(empresa.iban, 14, 77);
 
     doc.setDrawColor(30, 61, 107);
     doc.setLineWidth(0.5);
@@ -239,12 +247,15 @@ export default function FacturasPage() {
         `${Number(p.total_euros).toFixed(2)} €`
       ]),
       theme: 'plain',
-      headStyles: { textColor: [30, 61, 107], fontStyle: 'bold', lineWidth: 0.1, lineColor: [200, 200, 200] },
+      headStyles: { fillColor: [46, 111, 158], textColor: [255, 255, 255], fontStyle: 'bold' },
       styles: { fontSize: 8.5 },
       columnStyles: { 0: { cellWidth: 100 }, 3: { halign: 'right', fontStyle: 'bold' } }
     });
 
     const finalTableY = (doc as any).lastAutoTable.finalY + 10;
+    doc.setFillColor(255, 255, 153);
+    doc.rect(133, finalTableY - 4, 63, 7, 'F');
+    doc.setTextColor(0, 0, 0);
     doc.setFont("helvetica", "normal");
     doc.text("Subtotal", 135, finalTableY);
     doc.text(`${Number(f.subtotal).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`, 196, finalTableY, { align: 'right' });
@@ -265,7 +276,7 @@ export default function FacturasPage() {
     doc.setFontSize(9);
     doc.text("INGRESO TRANSFERENCIA BANCARIA", 14, 275);
     doc.setFont("helvetica", "bold");
-    doc.text("ES18 3058 2237 9927 2001 4556", 14, 281);
+    doc.text(empresa.iban, 14, 281);
 
     doc.save(`Factura_${f.numero_factura}.pdf`);
   };
