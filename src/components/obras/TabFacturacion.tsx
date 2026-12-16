@@ -310,6 +310,25 @@ export default function TabFacturacion({ obra }: { obra: any }) {
     })
   }
 
+  const eliminarFactura = async (f: any) => {
+    const idx = facturas.findIndex(x => x.id === f.id)
+    const posteriores = idx >= 0 ? facturas.length - 1 - idx : 0
+    const aviso = posteriores > 0
+      ? ` Hay ${posteriores} factura(s) posterior(es) que conservarán sus importes ya calculados.`
+      : ''
+    if (!confirm(`¿Borrar la factura ${f.numero_factura}?${aviso}`)) return
+    try {
+      // Desvincular las facturas posteriores que apunten a esta
+      await supabase.from('facturas').update({ factura_anterior_id: null }).eq('factura_anterior_id', f.id)
+      const { error } = await supabase.from('facturas').delete().eq('id', f.id)
+      if (error) throw new Error(error.message)
+      toast.success('Factura eliminada')
+      await cargar()
+    } catch (e: any) {
+      toast.error('Error al borrar la factura: ' + (e?.message || ''))
+    }
+  }
+
   if (loading) return <div className="flex justify-center py-24"><Loader2 className="animate-spin h-10 w-10 text-[#295693]" /></div>
 
   return (
@@ -382,9 +401,14 @@ export default function TabFacturacion({ obra }: { obra: any }) {
                   <p className="text-sm font-black text-green-700">{fmt(Number(f.importe_cobrar ?? f.importe_total) || 0)} €</p>
                 </div>
               </div>
-              <button onClick={() => descargarPDF(f)} className="p-2.5 rounded-xl bg-zinc-100 text-zinc-500 hover:bg-[#295693] hover:text-white transition-all shrink-0" title="Descargar PDF">
-                <FileDown size={16} />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button onClick={() => descargarPDF(f)} className="p-2.5 rounded-xl bg-zinc-100 text-zinc-500 hover:bg-[#295693] hover:text-white transition-all" title="Descargar PDF">
+                  <FileDown size={16} />
+                </button>
+                <button onClick={() => eliminarFactura(f)} className="p-2.5 rounded-xl bg-red-50 text-red-400 hover:bg-red-600 hover:text-white transition-all" title="Borrar factura">
+                  <Trash2 size={16} />
+                </button>
+              </div>
             </div>
           ))}
         </div>

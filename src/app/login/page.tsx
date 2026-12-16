@@ -42,6 +42,8 @@ export default function LoginPage() {
       // 3. Redirección inteligente basada en el ROL
       if (perfil.rol === 'admin') {
         router.push('/dashboard/obras');
+      } else if (perfil.rol === 'encargado') {
+        router.push('/encargado');
       } else {
         router.push('/portal');
       }

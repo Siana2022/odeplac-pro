@@ -309,6 +309,7 @@ export default function ConfiguracionPage() {
                   className="w-full bg-zinc-50 border-2 border-zinc-100 rounded-2xl p-4 text-sm font-bold text-zinc-800 outline-none focus:border-blue-500 appearance-none"
                 >
                   <option value="cliente">CLIENTE (Acceso limitado)</option>
+                  <option value="encargado">ENCARGADO (Solo horas de obras en curso)</option>
                   <option value="admin">ADMINISTRADOR (Acceso total)</option>
                 </select>
               </div>

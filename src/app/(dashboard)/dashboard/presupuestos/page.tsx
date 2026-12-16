@@ -184,7 +184,7 @@ export default function GestionPresupuestos() {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(32);
     doc.setTextColor(...AZUL);
-    doc.text('O D E P L A C', 14, 22);
+    doc.text('ODEPLAC', 14, 22);
     doc.setFontSize(11);
     doc.setTextColor(...NEGRO);
     doc.text('CONSTRUCCIONES EN SECO S.L.', 14, 29);
