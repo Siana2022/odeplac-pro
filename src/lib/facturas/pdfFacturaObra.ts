@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { EmpresaConfig } from '@/lib/empresa'
+import { LOGO_ODEPLAC_DATA_URL } from '@/lib/empresa/logo'
 
 export interface FacturaLineaPDF {
   descripcion: string
@@ -50,13 +51,7 @@ export function generarPDFFacturaObra(data: FacturaPDFData) {
   const empresa = data.empresa
 
   // ── Cabecera ──────────────────────────────────────────────────────────────
-  doc.setTextColor(...AZUL_OSCURO)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(26)
-  doc.text('ODEPLAC', 14, 20)
-
-  doc.setFontSize(7.5)
-  doc.text('CONSTRUCCIONES EN SECO S.L.', 14, 26)
+  doc.addImage(LOGO_ODEPLAC_DATA_URL, 'PNG', 14, 6, 82, 23.4)
 
   doc.setDrawColor(...AZUL)
   doc.setLineWidth(0.6)

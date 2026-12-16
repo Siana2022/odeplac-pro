@@ -8,6 +8,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import Link from 'next/link';
 import { EMPRESA_DEFAULT, getEmpresaConfig, type EmpresaConfig } from '@/lib/empresa';
+import { LOGO_ODEPLAC_DATA_URL } from '@/lib/empresa/logo';
 
 const totalFactura = (f: any) => Number(f?.importe_cobrar ?? f?.importe_total ?? ((Number(f?.subtotal) || 0) * 1.21))
 
@@ -179,12 +180,7 @@ export default function FacturasPage() {
   const generarPDFFactura = (f: any) => {
     const doc = new jsPDF();
 
-    doc.setTextColor(30, 61, 107);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(35);
-    doc.text("O D E P L A C", 14, 25);
-    doc.setFontSize(12);
-    doc.text("CONSTRUCCIONES EN SECO S.L.", 14, 33);
+    doc.addImage(LOGO_ODEPLAC_DATA_URL, 'PNG', 14, 6, 82, 23.4);
 
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(8.5);

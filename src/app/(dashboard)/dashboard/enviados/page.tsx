@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { LOGO_ODEPLAC_DATA_URL } from '@/lib/empresa/logo';
 import {
   Calendar, User, ChevronRight, ArrowLeft,
   FileText, Search, X, Edit2, CheckCircle2,
@@ -174,14 +175,7 @@ export default function EnviadosPage() {
     const fechaHoy = new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const numPresupuesto = numeroPresupuesto.trim() || `260${Math.floor(10 + Math.random() * 89)}`;
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(28);
-    doc.setTextColor(...AZUL);
-    doc.text('O D E P L A C', 14, 18);
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...NEGRO);
-    doc.text('CONSTRUCCIONES EN SECO S.L.', 14, 25);
+    doc.addImage(LOGO_ODEPLAC_DATA_URL, 'PNG', 14, 5, 75, 21.4);
 
     doc.setFillColor(...AZUL);
     doc.rect(148, 10, 50, 9, 'F');

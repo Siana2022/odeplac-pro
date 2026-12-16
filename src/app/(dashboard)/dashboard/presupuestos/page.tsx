@@ -5,6 +5,7 @@ import { Upload, Loader2, History, Save, Truck, Plus, Trash2, Download, Receipt,
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import { EMPRESA_DEFAULT, getEmpresaConfig, type EmpresaConfig } from '@/lib/empresa';
+import { LOGO_ODEPLAC_DATA_URL } from '@/lib/empresa/logo';
 import Link from 'next/link';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -181,13 +182,7 @@ export default function GestionPresupuestos() {
 
     const numPresupuesto = numeroPresupuesto.trim() || `260${Math.floor(10 + Math.random() * 89)}`;
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(32);
-    doc.setTextColor(...AZUL);
-    doc.text('ODEPLAC', 14, 22);
-    doc.setFontSize(11);
-    doc.setTextColor(...NEGRO);
-    doc.text('CONSTRUCCIONES EN SECO S.L.', 14, 29);
+    doc.addImage(LOGO_ODEPLAC_DATA_URL, 'PNG', 14, 6, 82, 23.4);
 
     doc.setFillColor(...AZUL);
     doc.rect(130, 12, 68, 9, 'F');

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { LOGO_ODEPLAC_DATA_URL } from '@/lib/empresa/logo';
 import { 
   Calendar, User, ChevronRight, ArrowLeft,
   FileText, Search, X, Edit2, CheckCircle2, Rocket,
@@ -247,16 +248,8 @@ export default function HistorialPresupuestos() {
     });
     const numPresupuesto = numeroPresupuesto.trim() || `260${Math.floor(10 + Math.random() * 89)}`;
 
-    // ── 1. CABECERA: "O D E P L A C" al estilo Excel ─────────────────────
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(28);
-    doc.setTextColor(...AZUL);
-    doc.text('O D E P L A C', 14, 18);
-
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...NEGRO);
-    doc.text('CONSTRUCCIONES EN SECO S.L.', 14, 25);
+    // ── 1. CABECERA con el logo oficial ──────────────────────────────────
+    doc.addImage(LOGO_ODEPLAC_DATA_URL, 'PNG', 14, 5, 75, 21.4);
 
     // Caja "PRESUPUESTO" en azul arriba derecha
     doc.setFillColor(...AZUL);
